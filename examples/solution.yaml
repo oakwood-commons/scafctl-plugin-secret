@@ -1,0 +1,51 @@
+apiVersion: scafctl.io/v1
+kind: Solution
+
+metadata:
+  name: secret-example
+  version: 1.0.0
+  displayName: Secret Provider Example
+  description: Minimal example solution demonstrating optional secret lookup with fallback and secret name listing via the secret provider plugin.
+  category: examples
+  tags:
+    - example
+    - secret
+    - security
+
+bundle:
+  plugins:
+    - name: secret
+      kind: provider
+      version: ">=0.1.0"
+
+spec:
+  resolvers:
+    apiToken:
+      description: Retrieve an optional API token secret with a default fallback
+      sensitive: true
+      resolve:
+        with:
+          - provider: secret
+            inputs:
+              operation: get
+              name: example-api-token
+              required: false
+              fallback: "placeholder-token"
+
+    secretNames:
+      description: List secret names available in the scafctl secrets store
+      resolve:
+        with:
+          - provider: secret
+            inputs:
+              operation: list
+
+  workflow:
+    actions:
+      report:
+        description: Confirm secret resolvers evaluated without exposing secret values
+        provider: message
+        inputs:
+          type: success
+          message:
+            expr: '(_.apiToken != null && (_.secretNames == null || size(_.secretNames) >= 0)) ? "Secret provider resolvers evaluated successfully." : "Unexpected resolver state."'

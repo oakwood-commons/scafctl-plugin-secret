@@ -5,59 +5,77 @@ via HostService RPC calls without accessing the keychain directly.
 
 ## Installation
 
-```bash
-# Build from source
-task build
+~~~bash
+# Build from source using scafctl actions.yaml
+scafctl run action build
 
 # Or install from the scafctl catalog
 scafctl plugins install secret
-```
+~~~
 
 ## Usage
 
-Register this plugin in your scafctl solution, then reference
-the **secret** provider in your resolvers:
+Declare the `secret` plugin in `bundle.plugins` and reference
+the **secret** provider in your resolvers (see [examples/solution.yaml](examples/solution.yaml)
+for a complete runnable example):
 
 ~~~yaml
-resolvers:
-  # Get a secret by exact name
-  api-token:
-    resolve:
-      with:
-        - provider: secret
-          inputs:
-            operation: get
-            name: api-token
-            required: true
+bundle:
+  plugins:
+    - name: secret
+      kind: provider
+      version: ">=0.1.0"
 
-  # Get a secret with a fallback value
-  optional-token:
-    resolve:
-      with:
-        - provider: secret
-          inputs:
-            operation: get
-            name: optional-token
-            required: false
-            fallback: default-token
+spec:
+  resolvers:
+    # Get a secret by exact name
+    api-token:
+      sensitive: true
+      resolve:
+        with:
+          - provider: secret
+            inputs:
+              operation: get
+              name: api-token
+              required: true
 
-  # Get the first secret matching a regex pattern
-  prod-secret:
-    resolve:
-      with:
-        - provider: secret
-          inputs:
-            operation: get
-            pattern: "^prod-.+$"
-            required: true
+    # Get a secret with a fallback value
+    optional-token:
+      sensitive: true
+      resolve:
+        with:
+          - provider: secret
+            inputs:
+              operation: get
+              name: optional-token
+              required: false
+              fallback: default-token
 
-  # List all available secret names
-  all-secrets:
-    resolve:
-      with:
-        - provider: secret
-          inputs:
-            operation: list
+    # Get the first secret matching a regex pattern
+    prod-secret:
+      sensitive: true
+      resolve:
+        with:
+          - provider: secret
+            inputs:
+              operation: get
+              pattern: "^prod-.+$"
+              required: true
+
+    # List all available secret names
+    all-secrets:
+      resolve:
+        with:
+          - provider: secret
+            inputs:
+              operation: list
+~~~
+
+Validate and dry-run the bundled example solution:
+
+~~~bash
+scafctl validate -f examples/solution.yaml
+scafctl run solution -f examples/solution.yaml --dry-run
 ~~~
 
 ### Operations
@@ -79,22 +97,30 @@ resolvers:
 
 ## Development
 
-```bash
+Tasks are defined in [actions.yaml](actions.yaml) and executed with `scafctl`:
+
+~~~bash
 # Run tests
-task test
+scafctl run action test
+
+# Run tests with coverage
+scafctl run action test-cover
+
+# Check formatting (gofmt -s)
+scafctl run action format-check
 
 # Run linter
-task lint
+scafctl run action lint
 
 # Run benchmarks
-task bench
+scafctl run action bench
 
-# Build
-task build
+# Build plugin binary
+scafctl run action build
 
-# Full CI pipeline
-task ci
-```
+# Full local CI pipeline
+scafctl run action ci
+~~~
 
 ## Contributing
 
